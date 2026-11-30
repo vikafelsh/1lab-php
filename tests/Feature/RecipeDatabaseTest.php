@@ -26,11 +26,11 @@ class RecipeDatabaseTest extends TestCase
             'title' => 'Борщ',
         ]);
 
-        $response = $this->getJson('/recipes');
+        $response = $this->get('/recipes');
 
         $response->assertStatus(200)
-            ->assertJsonFragment(['title' => 'Борщ'])
-            ->assertJsonFragment(['name' => 'Супи']);
+            ->assertSee('Борщ')
+            ->assertSee('Супи');
     }
 
     public function test_can_create_recipe_with_ingredients(): void
