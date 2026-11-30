@@ -4,43 +4,83 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Recipe;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class RecipeController extends Controller
 {
-    private array $items = [
-        ['id' => 1, 'title' => 'Борщ', 'userId' => 1, 'categoryId' => 2, 'status' => 'published'],
-        ['id' => 2, 'title' => 'Салат', 'userId' => 1, 'categoryId' => 3, 'status' => 'published'],
-    ];
-
     public function index(): JsonResponse
     {
-        return response()->json($this->items, 200);
+        $recipes = Recipe::with(['category', 'ingredients'])->paginate(15);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $recipes,
+        ], 200);
     }
 
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'title' => 'required|string',
-            'userId' => 'required|integer',
-            'categoryId' => 'required|integer',
+            'category_id' => 'required|exists:categories,id',
+            'user_id' => 'required|exists:users,id',
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
             'status' => 'required|string',
+            'ingredients' => 'nullable|array',
+            'ingredients.*' => 'integer|exists:ingredients,id',
         ]);
 
-        $recipe = ['id' => count($this->items) + 1] + $data;
+        $ingredients = $data['ingredients'] ?? [];
+        unset($data['ingredients']);
 
-        return response()->json($recipe, 201);
+        $recipe = Recipe::create($data);
+        $recipe->ingredients()->sync($ingredients);
+        $recipe->load(['category', 'ingredients']);
+
+        return response()->json([
+            'status' => 'created',
+            'data' => $recipe,
+        ], 201);
     }
 
     public function show(string $id): JsonResponse
     {
-        foreach ($this->items as $item) {
-            if ($item['id'] === (int) $id) {
-                return response()->json($item, 200);
-            }
+        $recipe = Recipe::with(['category', 'ingredients'])
+            ->findOrFail((int) $id);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $recipe,
+        ], 200);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $recipe = Recipe::findOrFail((int) $id);
+
+        $data = $request->validate([
+            'category_id' => 'sometimes|exists:categories,id',
+            'user_id' => 'sometimes|exists:users,id',
+            'title' => 'sometimes|string|max:255',
+            'description' => 'nullable|string',
+            'status' => 'sometimes|string',
+            'ingredients' => 'sometimes|array',
+            'ingredients.*' => 'integer|exists:ingredients,id',
+        ]);
+
+        if (array_key_exists('ingredients', $data)) {
+            $recipe->ingredients()->sync($data['ingredients']);
+            unset($data['ingredients']);
         }
 
-        return response()->json(['error' => 'Рецепт не знайдено'], 404);
+        $recipe->update($data);
+        $recipe->load(['category', 'ingredients']);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $recipe,
+        ], 200);
     }
 }
