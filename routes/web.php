@@ -16,8 +16,12 @@ Route::prefix('recipes')->name('recipes.')->group(function () {
     Route::get('/', [RecipeController::class, 'index'])->name('index');
 
     Route::post('/', [RecipeController::class, 'store'])
-        ->middleware('recipe.access')
-        ->name('store');
+        ->middleware('recipe.access')->name('store');
 
-    Route::get('/{id}', [RecipeController::class, 'show'])->whereNumber('id')->name('show');
+    Route::get('/{id}', [RecipeController::class, 'show'])
+        ->whereNumber('id')->name('show');
+
+    Route::put('/{id}', [RecipeController::class, 'update'])
+        ->middleware('recipe.access')
+        ->whereNumber('id')->name('update');
 });
