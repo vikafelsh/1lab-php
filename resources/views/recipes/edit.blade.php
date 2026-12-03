@@ -33,13 +33,7 @@
 
     <div class="mb-3">
         <label class="form-label">Автор</label>
-        <select name="user_id" class="form-select">
-            @foreach ($users as $user)
-                <option value="{{ $user->id }}"
-                    @selected(old('user_id', $recipe->user_id) == $user->id)>
-                    {{ $user->name }}
-                </option>
-            @endforeach
+        
         </select>
     </div>
 

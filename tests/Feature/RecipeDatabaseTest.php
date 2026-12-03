@@ -39,11 +39,12 @@ class RecipeDatabaseTest extends TestCase
         $user = User::factory()->create();
         $ingredients = Ingredient::factory()->count(2)->create();
 
+        $this->actingAs($user);
+
         $response = $this->withHeaders([
             'X-Author-Role' => 'author',
         ])->postJson('/recipes', [
             'category_id' => $category->id,
-            'user_id' => $user->id,
             'title' => 'Борщ',
             'status' => 'published',
             'ingredients' => $ingredients->pluck('id')->toArray(),
@@ -54,6 +55,7 @@ class RecipeDatabaseTest extends TestCase
         $this->assertDatabaseHas('recipes', [
             'title' => 'Борщ',
             'category_id' => $category->id,
+            'user_id' => $user->id,
         ]);
 
         $recipeId = $response->json('data.id');

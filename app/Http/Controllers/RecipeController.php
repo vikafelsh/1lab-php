@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Ingredient;
 use App\Models\Recipe;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class RecipeController extends Controller
@@ -23,29 +22,33 @@ class RecipeController extends Controller
 
     public function create()
     {
+        $this->authorize('create', Recipe::class);
+
         $categories = Category::all();
         $ingredients = Ingredient::all();
-        $users = User::all();
 
-        return view('recipes.create', compact('categories', 'ingredients', 'users'));
+        return view('recipes.create', compact('categories', 'ingredients'));
     }
 
     public function edit(string $id)
     {
         $recipe = Recipe::with('ingredients')->findOrFail((int) $id);
+
+        $this->authorize('update', $recipe);
+
         $categories = Category::all();
         $ingredients = Ingredient::all();
-        $users = User::all();
 
-        return view('recipes.edit', compact('recipe', 'categories', 'ingredients', 'users'));
+        return view('recipes.edit', compact('recipe', 'categories', 'ingredients'));
     }
 
     public function store(Request $request)
     {
+        $this->authorize('create', Recipe::class);
+
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
-            'user_id' => 'required|exists:users,id',
             'description' => 'nullable|string',
             'status' => 'required|string',
             'ingredients' => 'nullable|array',
@@ -54,6 +57,8 @@ class RecipeController extends Controller
 
         $ingredients = $data['ingredients'] ?? [];
         unset($data['ingredients']);
+
+        $data['user_id'] = auth()->id();
 
         $recipe = Recipe::create($data);
         $recipe->ingredients()->sync($ingredients);
@@ -83,10 +88,11 @@ class RecipeController extends Controller
     {
         $recipe = Recipe::findOrFail((int) $id);
 
+        $this->authorize('update', $recipe);
+
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
-            'user_id' => 'required|exists:users,id',
             'description' => 'nullable|string',
             'status' => 'required|string',
             'ingredients' => 'nullable|array',
@@ -114,7 +120,11 @@ class RecipeController extends Controller
 
     public function destroy(string $id)
     {
-        Recipe::findOrFail((int) $id)->delete();
+        $recipe = Recipe::findOrFail((int) $id);
+
+        $this->authorize('delete', $recipe);
+
+        $recipe->delete();
 
         return redirect()->route('recipes.index')
             ->with('success', 'Рецепт успішно видалено!');

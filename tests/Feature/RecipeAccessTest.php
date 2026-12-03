@@ -19,7 +19,7 @@ class RecipeAccessTest extends TestCase
             'title' => 'Борщ',
         ]);
 
-        $response->assertStatus(403);
+        $response->assertStatus(401);
     }
 
     public function test_with_author_role(): void
@@ -27,12 +27,13 @@ class RecipeAccessTest extends TestCase
         $category = Category::factory()->create();
         $user = User::factory()->create();
 
+        $this->actingAs($user);
+
         $response = $this->withHeaders([
             'X-Author-Role' => 'author',
         ])->postJson('/recipes', [
             'title' => 'Борщ',
             'category_id' => $category->id,
-            'user_id' => $user->id,
             'status' => 'published',
         ]);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Recipe;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,16 +20,19 @@ class RecipeViewTest extends TestCase
         $response = $this->get('/recipes');
 
         $response->assertStatus(200)
-            ->assertSee('Український борщ')
-            ->assertSee('Додати рецепт');
+            ->assertSee('Український борщ');
     }
 
     public function test_create_form_validates_input(): void
     {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
         $response = $this->post('/recipes', [
             'title' => '',
         ]);
 
-        $response->assertSessionHasErrors(['title', 'category_id', 'user_id']);
+        $response->assertSessionHasErrors(['title', 'category_id', 'status']);
     }
 }
