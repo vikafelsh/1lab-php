@@ -2,16 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Recipe\StoreRecipeRequest;
+use App\Http\Requests\Recipe\UpdateRecipeRequest;
 use App\Http\Resources\RecipeResource;
 use App\Models\Recipe;
-use Illuminate\Http\Request;
+use App\Services\RecipeService;
 use OpenApi\Attributes as OA;
 
 class RecipeApiController extends Controller
 {
+    public function __construct(
+        private RecipeService $recipeService
+    ) {}
+
     #[OA\Get(
         path: '/recipes',
         summary: 'Отримати список рецептів із пагінацією',
@@ -25,9 +31,7 @@ class RecipeApiController extends Controller
     )]
     public function index()
     {
-        $recipes = Recipe::with(['category', 'ingredients'])
-            ->orderBy('id', 'desc')
-            ->paginate(10);
+        $recipes = $this->recipeService->getPaginatedList();
 
         return RecipeResource::collection($recipes);
     }
@@ -114,30 +118,18 @@ class RecipeApiController extends Controller
             ),
         ]
     )]
-    public function store(Request $request)
+    public function store(StoreRecipeRequest $request)
     {
         $this->authorize('create', Recipe::class);
 
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'status' => 'required|string',
-            'ingredients' => 'nullable|array',
-            'ingredients.*' => 'exists:ingredients,id',
-        ]);
+        $recipe = $this->recipeService->createRecipe(
+            $request->validated(),
+            $request->user()
+        );
 
-        $ingredients = $data['ingredients'] ?? [];
-        unset($data['ingredients']);
-
-        $data['user_id'] = $request->user()->id;
-
-        $recipe = Recipe::create($data);
-        $recipe->ingredients()->sync($ingredients);
-
-        return (new RecipeResource(
-            $recipe->load(['category', 'ingredients'])
-        ))->response()->setStatusCode(201);
+        return (new RecipeResource($recipe))
+            ->response()
+            ->setStatusCode(201);
     }
 
     #[OA\Put(
@@ -158,10 +150,26 @@ class RecipeApiController extends Controller
             content: new OA\JsonContent(
                 required: ['title', 'category_id', 'status'],
                 properties: [
-                    new OA\Property(property: 'title', type: 'string', example: 'Оновлений борщ'),
-                    new OA\Property(property: 'category_id', type: 'integer', example: 1),
-                    new OA\Property(property: 'description', type: 'string', example: 'Оновлений опис рецепта'),
-                    new OA\Property(property: 'status', type: 'string', example: 'published'),
+                    new OA\Property(
+                        property: 'title',
+                        type: 'string',
+                        example: 'Оновлений борщ'
+                    ),
+                    new OA\Property(
+                        property: 'category_id',
+                        type: 'integer',
+                        example: 1
+                    ),
+                    new OA\Property(
+                        property: 'description',
+                        type: 'string',
+                        example: 'Оновлений опис рецепта'
+                    ),
+                    new OA\Property(
+                        property: 'status',
+                        type: 'string',
+                        example: 'published'
+                    ),
                     new OA\Property(
                         property: 'ingredients',
                         type: 'array',
@@ -172,35 +180,38 @@ class RecipeApiController extends Controller
             )
         ),
         responses: [
-            new OA\Response(response: 200, description: 'Рецепт успішно оновлено'),
-            new OA\Response(response: 401, description: 'Користувач не авторизований'),
-            new OA\Response(response: 403, description: 'Заборонено редагувати чужий рецепт'),
-            new OA\Response(response: 404, description: 'Рецепт не знайдено'),
-            new OA\Response(response: 422, description: 'Помилка валідації'),
+            new OA\Response(
+                response: 200,
+                description: 'Рецепт успішно оновлено'
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Користувач не авторизований'
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Заборонено редагувати чужий рецепт'
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Рецепт не знайдено'
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Помилка валідації'
+            ),
         ]
     )]
-    public function update(Request $request, Recipe $recipe)
+    public function update(UpdateRecipeRequest $request, Recipe $recipe)
     {
         $this->authorize('update', $recipe);
 
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'description' => 'nullable|string',
-            'status' => 'required|string',
-            'ingredients' => 'nullable|array',
-            'ingredients.*' => 'exists:ingredients,id',
-        ]);
-
-        $ingredients = $data['ingredients'] ?? [];
-        unset($data['ingredients']);
-
-        $recipe->update($data);
-        $recipe->ingredients()->sync($ingredients);
-
-        return new RecipeResource(
-            $recipe->load(['category', 'ingredients'])
+        $recipe = $this->recipeService->updateRecipe(
+            $recipe,
+            $request->validated()
         );
+
+        return new RecipeResource($recipe);
     }
 
     #[OA\Delete(
@@ -217,17 +228,29 @@ class RecipeApiController extends Controller
             ),
         ],
         responses: [
-            new OA\Response(response: 204, description: 'Рецепт успішно видалено'),
-            new OA\Response(response: 401, description: 'Користувач не авторизований'),
-            new OA\Response(response: 403, description: 'Заборонено видаляти чужий рецепт'),
-            new OA\Response(response: 404, description: 'Рецепт не знайдено'),
+            new OA\Response(
+                response: 204,
+                description: 'Рецепт успішно видалено'
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Користувач не авторизований'
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Заборонено видаляти чужий рецепт'
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Рецепт не знайдено'
+            ),
         ]
     )]
     public function destroy(Recipe $recipe)
     {
         $this->authorize('delete', $recipe);
 
-        $recipe->delete();
+        $this->recipeService->deleteRecipe($recipe);
 
         return response()->noContent();
     }

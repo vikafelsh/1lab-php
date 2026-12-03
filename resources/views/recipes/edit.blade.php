@@ -32,12 +32,6 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Автор</label>
-        
-        </select>
-    </div>
-
-    <div class="mb-3">
         <label class="form-label">Інгредієнти</label>
         @foreach ($ingredients as $ingredient)
             <div class="form-check">
