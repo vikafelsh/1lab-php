@@ -31,10 +31,6 @@
         @enderror
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Автор</label>
-        
-    </div>
 
     <div class="mb-3">
         <label class="form-label">Інгредієнти</label>

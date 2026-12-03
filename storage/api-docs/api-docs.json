@@ -61,7 +61,7 @@
                     "Recipes"
                 ],
                 "summary": "Отримати список рецептів із пагінацією",
-                "operationId": "f00117b4cede5122d994d3ae1fef0eb5",
+                "operationId": "8edf5b83bcdd3953073b275623bdb45e",
                 "responses": {
                     "200": {
                         "description": "Успішне отримання списку рецептів"
@@ -73,7 +73,7 @@
                     "Recipes"
                 ],
                 "summary": "Створити новий рецепт",
-                "operationId": "94c0d275dde2490567880d88bbc77d8a",
+                "operationId": "7d9fd363ffed4dba82e1cecb7650d6de",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -144,7 +144,7 @@
                     "Recipes"
                 ],
                 "summary": "Отримати рецепт за ID",
-                "operationId": "49830f22902bcf83dc6de15fe4114a1d",
+                "operationId": "bdcc784236cdc175fb4329f547481dcf",
                 "parameters": [
                     {
                         "name": "recipe",
@@ -169,7 +169,7 @@
                     "Recipes"
                 ],
                 "summary": "Оновити власний рецепт",
-                "operationId": "6bbe15457f3e20c9eb7f03e1e7ff6ccf",
+                "operationId": "67f2d59024d8fc70a23c16099826859c",
                 "parameters": [
                     {
                         "name": "recipe",
@@ -251,7 +251,7 @@
                     "Recipes"
                 ],
                 "summary": "Видалити власний рецепт",
-                "operationId": "7dd45d7e0a56d34413b8659846629358",
+                "operationId": "c04c7895a880a59a73318f59e7e28b2d",
                 "parameters": [
                     {
                         "name": "recipe",
